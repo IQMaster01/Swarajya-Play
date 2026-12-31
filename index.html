@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swarajya · The Deccan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#110f0c;color:#fff1d6;font:17px/1.55 Georgia,serif}
+main{min-height:100dvh;display:grid;align-content:center;padding:8vw;background:linear-gradient(90deg,#100e0bff,#120e09ed 35%,#130f0a69),linear-gradient(0deg,#130e09,transparent 40%),url('street.jpg') center 44%/cover}
+section{max-width:535px}h1{font:normal clamp(3rem,9vw,7.4rem)/1 Georgia;margin:.18em 0 .28em;letter-spacing:-.05em}small{font:600 12px system-ui;color:#ebbf79;letter-spacing:.24em;text-transform:uppercase}p{max-width:420px;margin:20px 0}progress{width:min(100%,420px);height:7px;accent-color:#e89953;display:block}#state{font:14px system-ui;color:#e7d4b3;margin:12px 0}button{cursor:pointer;border:1px solid #fcca88;background:#924521;color:white;padding:.9em 2em;font:17px Georgia}footer{font:13px system-ui;color:#d5c7ae;position:absolute;left:8vw;bottom:4vh}a{color:inherit}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#110f0c}
+</style></head>
+<body><main><section><small>The Deccan · 1630 – 1680</small><h1>Swarajya</h1>
+<p>Ride between the forts and markets of the Deccan as Shivaji Maharaj. Hindi dialogue with English captions.</p>
+<progress value="0" max="100"></progress><div id="state" role="status">Preparing the world…</div>
+<button hidden onclick="location.reload()">Try again</button></section></main>
+<footer>Desktop · Keyboard and mouse　 <a href="guide.md">Game guide</a>　<a href="credits.md">Credits</a></footer>
+<script>
+const blocks=[["world-32836f7c804dad14.bin",18547058,"32836f7c804dad149c8cf44d9105c4c92a62cf1742b762f3cbb2fcffad20ad5d"],["world-dc7b28d96b548a85.bin",13519702,"dc7b28d96b548a85ed5a241b20e510dcb1fd4ad685763a0550742b6eecec2095"],["world-37b3e8ebc9eb097f.bin",14827055,"37b3e8ebc9eb097f5b75c231f7ff65dbde0fe90ab52ca8acb9527d59c23cc8a5"],["world-0460ee4e6fd8db0d.bin",14321154,"0460ee4e6fd8db0dde2eff1f616a2bae7433d1f7f7aaf7751d79d82a61e6d7f8"],["world-a60c555d39573678.bin",7489101,"a60c555d39573678e781ebefc7df568fd2a855315246df7fb092116cfc154f59"],["world-b5ee79a26981e876.bin",14680165,"b5ee79a26981e87640f708f3c16606851633e03f5e8fa3c60c3074fb9744da32"],["world-9735ee65a3ded921.bin",18596428,"9735ee65a3ded921492bb0fa9361ab8c9d18a39d8d709a2375c45bf34896fb34"],["world-7b914d69bcfaea7d.bin",18920874,"7b914d69bcfaea7d76608e4b61d76e16601e7de8faf84f792e6628fea021c2de"],["world-67cc9aa7d0fb918d.bin",18921535,"67cc9aa7d0fb918d14687ee184802d79dcc8fd0371788ff7b9b3d78f5ec44210"],["world-6f4116fca58ac8bc.bin",10601266,"6f4116fca58ac8bcacef199517dd95ee429522a552ab8aeabab1475c8b356528"]],bar=document.querySelector('progress'),statusText=document.getElementById('state')
+async function load(){
+ if(!window.DecompressionStream)throw Error('Please use a recent version of Chrome or Edge.')
+ const parts=[],total=blocks.reduce((n,b)=>n+b[1],0)
+ let done=0,next=0
+ async function worker(){
+ while(next<blocks.length){
+ const i=next++,[url,size,digest]=blocks[i]
+ let data
+ for(let j=0;j<3;j++){
+ try{
+ let r=await fetch(url,{cache:j?'reload':'default'})
+ if(!r.ok)throw Error('HTTP '+r.status)
+ data=await r.arrayBuffer()
+ if(data.byteLength!==size)throw Error('Incomplete file')
+ if(crypto.subtle){
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('')
+ if(hash!==digest)throw Error('Data mismatch')
+ }
+ break
+ }catch(err){if(j===2)throw err;await new Promise(r=>setTimeout(r,850))}
+ }
+ const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
+ parts[i]=await new Response(stream).blob()
+ done+=size;bar.value=done/total*100
+ statusText.textContent='Loading world  ·  '+Math.round(done/1e6)+' / '+Math.round(total/1e6)+' MB'
+ }
+ }
+ statusText.textContent='Loading world  ·  0 / '+Math.round(total/1e6)+' MB'
+ await Promise.all([worker(),worker(),worker()])
+ statusText.textContent='Starting the 3D engine…'
+ const url=URL.createObjectURL(new Blob(parts,{type:'text/html;charset=utf-8'}))
+ const game=document.createElement('iframe')
+ game.style.opacity=0;game.title='Swarajya';game.allow='fullscreen; autoplay';game.src=url
+ game.onload=()=>{
+ URL.revokeObjectURL(url)
+ if(!game.contentDocument?.querySelector('#voyageHud')){game.remove();failure(new Error('Unable to start WebGL. Enable hardware acceleration and reload.'));return}
+ game.style.opacity=1;document.querySelector('main').remove();document.querySelector('footer').remove();game.contentWindow.focus()
+ }
+ document.body.append(game)
+}
+function failure(e){statusText.textContent=e.message;document.querySelector('button').hidden=false}
+load().catch(failure)
+</script></body></html>
